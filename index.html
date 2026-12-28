@@ -28,13 +28,20 @@ svg{width:168%;margin-left:-68%;margin-top:-1px}
 section{padding:20px;flex-wrap:wrap}
 p{font-size:14px}small{letter-spacing:2px}}
 @media(prefers-reduced-motion:no-preference){#zzz{animation:float 3s infinite ease-in-out}@keyframes float{50%{transform:translateY(-7px);opacity:.55}}}
+.game{display:flex;align-items:center;gap:16px;padding:16px 0 0;border:0;border-top:1px solid #41435f;border-radius:0;color:#fff3da;font:inherit}
+.game svg{width:74px;margin:0;flex:none;border-radius:12px}
+.game strong{display:block;font-size:19px}
+.game span{font-size:14px;color:#bdbedc}
+.game b{margin-left:auto;background:#ffcc84;color:#22234b;padding:9px 18px;border-radius:8px;white-space:nowrap}
+.game:hover b{background:#ffe2af}
+@media(max-width:600px){.game{flex-wrap:wrap;gap:12px}.game svg{width:52px}.game strong{font-size:16px}.game b{text-align:center;width:100%}.game div{flex:1}}
 </style>
 <header><span><b>✦</b> TOKORO</span><a href="https://github.com/tokorozzz">GitHub ↗</a></header>
 <main>
 <article>
 <div class="intro"><small>TOKORO ARCADE</small>
 <h1>夜猫游戏屋</h1>
-<p>你好，我是 Tokoro。<br>我做的小游戏，以后都会放在这里。</p></div>
+<p>你好，我是 Tokoro。<br>欢迎来玩我做的小游戏。</p></div>
 <svg viewBox="0 0 320 134" role="img" aria-label="月光下，一只橘猫在窗台上打盹" shape-rendering="crispEdges">
 <defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#22234b"/><stop offset=".6" stop-color="#555198"/><stop offset="1" stop-color="#f18b9a"/></linearGradient>
@@ -61,7 +68,11 @@ p{font-size:14px}small{letter-spacing:2px}}
 <path id="zzz" fill="none" stroke="#ffecba" stroke-width="1.5" d="M226 69h5l-5 5h5m4-15h7l-7 7h7m5-20h9l-9 9h9"/>
 </svg>
 </article>
-<section><div><h2>游戏架</h2><p>架子还是空的，第一款游戏上架后见。</p></div><small>00 GAMES</small></section>
+<section style="display:grid;grid-template-columns:100%"><div style="display:flex;align-items:center;justify-content:space-between"><h2>游戏架</h2><small>01 GAME</small></div>
+<a class="game" href="./fiber-fable.html">
+<svg aria-hidden="true" viewBox="0 0 64 64"><path fill="#84bbaa" d="M0 0h64v64H0z"/><g fill="#ffc856" stroke="#55332b" stroke-width="2"><ellipse cx="32" cy="39" rx="25" ry="19"/><circle cx="20" cy="23" r="12"/><circle cx="44" cy="23" r="12"/></g><g fill="#fff7de"><circle cx="20" cy="23" r="9"/><circle cx="44" cy="23" r="9"/></g><g fill="#432833"><circle cx="22" cy="24" r="5"/><circle cx="42" cy="24" r="5"/></g><path d="M22 41q10 10 20 0" fill="none" stroke="#55332b" stroke-width="3" stroke-linecap="round"/></svg>
+<div><strong>高分奶蛙 · 线绒寓言</strong><span>给奶蛙摆好姿势，看看它毕业后会做什么工作。</span></div>
+<b>开始游戏 →</b></a></section>
 </main>
 <footer><span>© Tokoro</span><span>✧　晚安，好梦。</span></footer>
 </html>
