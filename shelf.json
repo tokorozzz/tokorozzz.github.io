@@ -1,0 +1,11 @@
+---
+layout: null
+---
+[
+{% assign entries = site.static_files | concat: site.pages %}
+{% for item in entries %}
+{% assign ext = item.path | split: '.' | last | downcase %}
+{% if ext == 'html' %}{{ item.path | jsonify }},{% endif %}
+{% endfor %}
+null
+]
