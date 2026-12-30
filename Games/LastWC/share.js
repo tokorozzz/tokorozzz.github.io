@@ -27,30 +27,125 @@ window.addEventListener('message',e=>{
 })
 studio.onclose=()=>{studio.replaceChildren();lab=null;unlock()}
 
-function frameLayer(w,h,px,py){
- const root=document.createElement('div')
- Object.assign(root.dataset,document.body.dataset)
- root.className='snapshot'
- root.style.cssText=document.body.style.cssText
- // Match the live viewport, not the higher pixel dimensions of the PNG.
- const css=Array.from($('theme').sheet.cssRules,rule=>{
- if(rule.type!==CSSRule.MEDIA_RULE)return rule.cssText
- return matchMedia(rule.conditionText).matches?Array.from(rule.cssRules,r=>r.cssText).join('\n'):''
- }).join('\n').replace(/\bbody\b/g,'.snapshot').replace(/position:\s*fixed/g,'position:absolute')
- .replace(/([\d.]+)d?v([wh])\b/g,(_,v,unit)=>(Number(v)*(unit==='w'?w:h)/100)+'px')
- const style=document.createElement('style')
- style.textContent=css+'\n.snapshot{width:100%;height:100%;position:relative;background:none}*{animation:none!important;transition:none!important}'
- root.append(style)
- for(const el of document.querySelectorAll('body > .lens,body > #stress,body > #wash,body > header,body > main,body > .hud,body > footer')){
- root.append(el.cloneNode(true))
+// Paint the live layout in CSS pixels. One canvas transform maps every
+// box and glyph to the output bitmap; no SVG foreignObject or second layout.
+function paintInterface(c,w,h,width,height){
+ const {screen,outcome,stress}=document.body.dataset
+ const portrait=w<=h,win=outcome==='win'
+ const query=s=>document.querySelector(s)
+ const rect=el=>el.getBoundingClientRect()
+ c.save()
+ c.setTransform(width/w,0,0,height/h,0,0)
+ c.beginPath();c.rect(0,0,w,h);c.clip()
+ function paint(g,stops){
+ for(const [p,color] of stops)g.addColorStop(p,color)
+ c.fillStyle=g;c.fillRect(0,0,w,h)
  }
- const title=root.querySelector('h1')
- if(state==='home'&&getComputedStyle(document.querySelector('h1')).position==='fixed')root.append(title)
- const content=new XMLSerializer().serializeToString(root)
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+px+'" height="'+py+'" viewBox="0 0 '+w+' '+h+'"><foreignObject width="100%" height="100%">'+content+'</foreignObject></svg>'
- const im=new Image()
- im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
- return im
+ function shade(vertical,stops){
+ paint(c.createLinearGradient(0,0,vertical?0:w,vertical?h:0),stops)
+ }
+ function vignette(stops){
+ c.save();c.scale(w,h)
+ const g=c.createRadialGradient(.51,.46,0,.51,.46,.74)
+ for(const [p,color] of stops)g.addColorStop(p,color)
+ c.fillStyle=g;c.fillRect(0,0,1,1);c.restore()
+ }
+ if(screen==='home'){
+ vignette([[.2,'transparent'],[1,'#020505db']])
+ shade(portrait,portrait?[[0,'#020608a1'],[.35,'transparent'],[.48,'#03070733'],[.74,'#040607ed'],[1,'#040607']]:
+ [[0,'#030708fa'],[.2,'#030607e6'],[.37,'#03060787'],[.61,'transparent']])
+ }else if(screen==='play'){
+ vignette([[.32,'transparent'],[.74,'#00020759'],[1,'#010303ae']])
+ shade(true,[[0,'#0306078c'],[.15,'transparent'],[.74,'transparent'],[1,'#010304be']])
+ if(stress!=='0'){
+ c.save();c.globalAlpha=Number($('stress').style.opacity)
+ vignette(stress==='2'?[[.28,'transparent'],[.65,'#98000073'],[1,'#570000f2']]:
+ [[.44,'transparent'],[.75,'#a4000066'],[1,'#720100d9']])
+ if(stress==='2')c.drawImage(veinLayer,0,0,w,h)
+ c.restore()
+ }
+ }
+ if(outcome){
+ c.save();c.globalAlpha=Number($('wash').style.opacity)
+ if(portrait){
+ shade(true,win?[[0,'#091e1626'],[.45,'#06281da1'],[.72,'#031a14f7'],[1,'#020e0a']]:
+ [[.23,'#0905060d'],[.48,'#13080869'],[.72,'#090404f2'],[1,'#040303']])
+ }else{
+ vignette([[.18,'transparent'],[1,win?'#0215129c':'#130402bb']])
+ shade(false,win?[[0,'#021310f7'],[.3,'#06231edb'],[.67,'#0a352728']]:
+ [[0,'#080403ef'],[.32,'#170908c9'],[.62,'#23050424']])
+ }
+ c.restore()
+ }
+ // Read the real text runs, including line breaks, system font metrics,
+ // viewport insets and the tilted cover title, before opening the dialog.
+ if(screen==='end')query('main').getAnimations?.().forEach(a=>a.finish())
+ const range=document.createRange()
+ c.textBaseline='middle';c.textAlign='center'
+ function text(el){
+ const style=getComputedStyle(el)
+ c.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
+ c.fillStyle=style.color
+ let last
+ for(const node of el.childNodes){
+ if(node.nodeType!==Node.TEXT_NODE)continue
+ let offset=0
+ for(const char of node.data){
+ range.setStart(node,offset);offset+=char.length;range.setEnd(node,offset)
+ if(!char.trim())continue
+ const r=range.getBoundingClientRect()
+ if(!r.width)continue
+ c.save();c.translate(r.left+r.width/2,r.top+r.height/2)
+ if(el.closest('h1'))c.rotate(-4*Math.PI/180)
+ c.fillText(char,0,0);c.restore()
+ last=r
+ }
+ }
+ return last
+ }
+ function box(r,a,b){
+ const g=c.createLinearGradient(r.left,r.top,r.right,r.top)
+ g.addColorStop(0,a);g.addColorStop(1,b)
+ c.fillStyle=g;c.fillRect(r.left,r.top,r.width,r.height)
+ }
+ for(const el of document.querySelectorAll('time,h1,h1 strong,.cover p,.ending>* ,#action,nav button,#meter,#message,#percent,#counter,footer button')){
+ const r=rect(el),style=getComputedStyle(el)
+ if(!r.width||!r.height||style.visibility==='hidden')continue
+ if(el===btn){
+ box(r,win?'#256850':'#823321',win?'#134538':'#4b1c15')
+ c.strokeStyle=style.borderTopColor;c.strokeRect(r.left+.5,r.top+.5,r.width-1,r.height-1)
+ c.lineWidth=3;c.strokeStyle='#1f100f55';c.strokeRect(r.left+2.5,r.top+2.5,r.width-5,r.height-5);c.lineWidth=1
+ }
+ if(el.id==='counter'||el.id==='meter'){
+ box(r,'#080909eb','#08090996')
+ c.fillStyle='#ae855c6b';c.fillRect(r.left,r.top,2,r.height)
+ if(el.id==='meter'){
+ for(const bar of el.querySelectorAll('.track,#bar')){
+ const b=rect(bar);c.fillStyle=getComputedStyle(bar).backgroundColor;c.fillRect(b.left,b.top,b.width,b.height)
+ }
+ }
+ }
+ c.save();c.shadowColor='#000c';c.shadowBlur=3*width/w
+ const last=text(el)
+ c.restore()
+ if(el.id==='code'&&last){
+ const before=getComputedStyle(el,'::before')
+ const left=style.textAlign==='center'?r.left+r.right-last.right:r.left
+ c.fillStyle=before.backgroundColor;c.fillRect(left,r.top+r.height/2,22,2)
+ }
+ if(el.id==='mode'&&last){
+ c.fillStyle='#b9966d';c.font=style.fontSize+' sans-serif'
+ c.fillText('⇄',last.right+12,r.top+r.height/2)
+ }
+ if(el.id==='share'){
+ const icon=rect(el.querySelector('svg'))
+ c.save();c.translate(icon.left,icon.top);c.scale(icon.width/24,icon.height/24)
+ c.lineWidth=1.7;c.strokeStyle=style.color
+ for(const [x,y] of [[5,12],[18,5],[18,19]]){c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.stroke()}
+ c.beginPath();c.moveTo(8,10.5);c.lineTo(15,6.5);c.moveTo(8,13.5);c.lineTo(15,17.5);c.stroke();c.restore()
+ }
+ }
+ c.restore()
 }
 function makeCode(url){
  const code=qrcode(0,'M')
@@ -99,10 +194,8 @@ async function capture(){
  draw()
  const base=view.domElement
  c.save();c.filter=base.style.filter||'none';c.drawImage(base,0,0,width,height);c.restore()
- const layer=frameLayer(w,h,width,height)
+ paintInterface(c,w,h,width,height)
  drawFooter(c,width,height,code,layout)
- await layer.decode()
- c.drawImage(layer,0,0,width,height)
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG export failed')),'image/png'))
 }
 $('share').onclick=async()=>{

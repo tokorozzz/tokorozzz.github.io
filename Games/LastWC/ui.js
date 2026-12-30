@@ -50,5 +50,6 @@ function veins(){
  branch(i%2?1050:0,y,(i%2?Math.PI:0)+(random()-.5),32+random()*68,4)
  }
  document.body.style.setProperty('--veins','url('+q.canvas.toDataURL()+')')
+ return q.canvas
 }
-veins()
+const veinLayer=veins()

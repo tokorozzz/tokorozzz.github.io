@@ -1,4 +1,4 @@
-# 最后的公厕 · 雨夜车站 · 普通模式 06
+# 最后的公厕 · 雨夜车站 · 普通模式 07
 
 本版位于 Projects/Games/LastWC/Endless，旧版 PixelNight 保持原样。离线包完整解压后，使用支持 WebGL 的 Chrome 或 Edge 打开 game.html。运行时无需联网。
 
@@ -18,9 +18,15 @@
 - 电脑按 Esc 下方的「·」键打开异常放映室，再按一次或按 Esc 关闭。直接打开 index.html 会回到游戏。手机界面没有放映室入口。图鉴保留中文名称、解锁状态与结局描述，移除了字母编号。
 - 放映室可暂停、拖动、切换厕位和 1 / 2 / 3 秒速度。「试玩此间」在普通模式首间体验真实音效和结算，首间固定为 3 秒。
 
+## 07 版手机分享修复
+
+- share.js 从当前页面读取文字、按钮和压力条的实际位置，统一映射到导出画布。背景、遮罩和文字使用同一尺寸，二维码及署名单独绘制在底部。ui.js 提供压力血丝图层。
+- 直接上传 LastWC 文件夹可保留目录结构。更新已发布版本时，同步覆盖 game.html、ui.js、share.js，保持目录名与原网址不变。game.html 中脚本引用带版本参数，避免旧缓存。
+- shots.ps1 -Phone 以 402 × 776、3 倍像素密度检查压力爆表结局。与 -Share 一起执行后，用 node verify-share.cjs 检查 5 张分享图的二维码、竖屏尺寸和按钮居中。发布用 release.ps1 -Version 07，保留 LastWC 单层目录。
+
 ## 开发与恢复
 
 - rules.js 按需生成路线，只保存相邻三间。station.js 负责门牌与场景，scene.js 负责镜头。endings.js 维护名称、图鉴和高危变种映射，fixtures.js 负责门内贴图、蹲厕与污渍，sprites.js 负责隔间角色，ambience.js 合成音效。
 - source 保存原始透明图集。Dad.png 对应 C，旧 C.png 仅作存档。运行 node pack.cjs 使用 FFmpeg 重建离线 atlas.js，主角色单帧按最高 208 像素打包，贴花按实际显示分辨率分组，剔除废弃帧并压缩透明通道。原始 PNG 不改动。编辑 night.css 后运行 node theme.cjs 同步到 game.html，确保文件模式也能用同一份样式生成分享图。二维码库为本地 qrcode-generator 2.0.4，MIT 许可随 vendor/qr/dist/qrcode.js 附带。Three.js 许可见 vendor/LICENSE。
 - node test.cjs 检查普通和极速各 100 间，共 200 间、归零边界、重新开始、压力失败、暂停和结局。node transitions.cjs 检查三档像素、两种厕位、各速度下的门内动画和结局、压力阈值和遮挡。shots.ps1 输出桌面及竖屏检查图，-Movie 生成两组高危预览序列，edge-check.ps1 用于复查抓门动作。开发用脚本和原始图集不包含在离线试玩包中。
-- 实机截图使用 Windows 无界面 Chrome，未验证实体手机的系统分享菜单和帧率。shots.ps1 -Share 验证四个页面的图片导出，-Views 验证分享窗口、快捷键和图鉴。node verify-share.cjs 使用开发目录 Temp/WCShare/jsQR.js 解码检查。05 版备份在 Backups/LastWC-Normal-05-before-share。
+- 实机截图使用 Windows 无界面 Chrome，未验证实体手机的系统分享菜单和帧率。shots.ps1 -Share 验证四个常规页面的图片导出，-Views 验证分享窗口、快捷键和图鉴。node verify-share.cjs 使用开发目录 Temp/WCShare/jsQR.js 解码检查。05 版备份在 Backups/LastWC-Normal-05-before-share。
