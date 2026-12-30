@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script id="labEntry">if(self===top||window.name!=='wc-lab')location.replace('game.html'+location.search+location.hash)</script>
+<base target="_top">
+<title>异常放映室 | 最后的公厕</title>
+<link rel="stylesheet" href="lab.css"></head>
+<body>
+<canvas></canvas>
+<div class="vignette"></div>
+<header>
+<div><small>最后的公厕　 /　 异常放映室</small><h1 id="title">灭爸</h1></div>
+<a href="game.html">进游戏试玩　↗</a>
+</header>
+<div class="panel"><div class="top extra"><button id="style">场景 · 坐厕</button><a id="trial" href="game.html">试玩此间</a></div>
+<div class="top">
+<div class="pair"><button id="prev" aria-label="上一个">‹</button><select id="pick" aria-label="选择异常"></select><button id="next" aria-label="下一个">›</button></div>
+<div class="pair"><select id="resolution" aria-label="单帧高度"><option value="80">粗颗粒 · 80 px</option><option selected value="128">中颗粒 · 128 px</option><option value="208">细颗粒 · 208 px</option></select>
+<select id="speed" aria-label="判断时间"><option value="3">3 秒开门</option><option value="2">2 秒开门</option><option value="1">1 秒开门</option></select></div>
+</div>
+<div class="bottom"><button id="pause">暂停</button><input type="range" id="time" min="0" max="5220" step="1" aria-label="拖动预览动作"><output id="frame">01 / 08</output><button id="replay">重播</button></div>
+</div>
+<div id="loading">正在载入异常…</div>
+<script>function report(e){let el=document.getElementById('loading');el.hidden=false;el.textContent='载入失败，请检查 WebGL 和素材文件。 '+(e.message||e.reason||'')}window.onerror=(msg)=>report({message:msg});window.onunhandledrejection=report</script>
+<script src="vendor/build/three.min.js"></script><script src="endings.js"></script>
+<script src="materials.js"></script><script src="atlas.js"></script><script src="fixtures.js"></script><script src="station.js"></script><script src="overflow.js"></script>
+<script src="sprites.js"></script><script src="rules.js"></script><script src="scene.js"></script><script src="lab.js"></script>
+</body></html>

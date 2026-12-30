@@ -1,0 +1,180 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>最后的公厕 · 雨夜车站 · 普通模式</title><style id="theme">
+*{box-sizing:border-box;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#060808;color:#ede3cd;font:16px SimSun,"Songti SC",serif;overflow:hidden;--gold:#daae72;--edge:clamp(22px,5vw,110px)}
+canvas,.lens,#loading{position:fixed;inset:0;height:100%;width:100%}
+.lens{pointer-events:none;background:radial-gradient(ellipse at 51% 46%,transparent 32%,#00020759 74%,#010303d9 114%),linear-gradient(#0306078c,transparent 15%,transparent 74%,#010304be)}
+body:not([data-screen=play]) .lens{background:linear-gradient(90deg,#030708fa,#030607e6 20%,#03060787 37%,transparent 61%),radial-gradient(ellipse at 63% 45%,transparent 20%,#0102044d 68%,#020505e3 108%)}
+header,footer{position:fixed;display:flex;align-items:center;justify-content:space-between;left:var(--edge);right:var(--edge);color:#b7ad99;font:13px SimSun,serif;letter-spacing:.14em}
+header{top:5vh;justify-content:flex-end}footer{bottom:3.8vh;left:auto;gap:22px;justify-content:flex-end;align-items:center}
+time{font:16px Georgia,serif;color:#e1c6a0}
+main{position:fixed;top:50%;left:9vw;transform:translateY(-49%);text-shadow:0 2px 10px #000}
+.eyebrow,#stats{font-size:clamp(12px,1.85vh,17px);color:var(--gold);letter-spacing:.16em}
+.eyebrow:before{content:'';display:inline-block;background:#b54d31;width:22px;height:2px;vertical-align:middle;margin-right:12px}
+h1,h2{font:normal clamp(36px,8vh,100px)/1.08 KaiTi,STKaiti,serif;margin:3vh 0;letter-spacing:.11em}
+h1{transform:rotate(-4deg);width:fit-content}
+strong{font-size:1.34em;font-weight:normal}
+h2{font-size:clamp(28px,6vh,74px)}
+p{font-size:clamp(14px,2.14vh,23px);letter-spacing:.075em;line-height:1.75;margin:0;color:#d2c9b5}
+#target{color:#fff1d6}
+button{border:none;cursor:pointer;color:#e1d6bd;background:none;font:inherit;letter-spacing:.13em;padding:10px 0}
+button:hover,button:focus-visible{color:#ffb367;outline-color:#af754c}
+#action{background:linear-gradient(100deg,#823321,#4b1c15);border:1px solid #ac694b8a;box-shadow:inset 0 0 0 3px #1f100f55,0 4px 16px #0006;padding:.67em 1.35em;margin:4vh 0 1.1vh;font:bold clamp(16px,2.6vh,28px) SimSun,serif;letter-spacing:.25em;color:#fff1d6;min-width:12em}
+#action:hover{filter:brightness(1.25)}#action:active{filter:brightness(.8)}
+nav{display:flex;justify-content:space-between;width:clamp(192px,31.2vh,336px);font-size:clamp(14px,2vh,20px)}
+#mode:after{content:" ⇄";color:#b9966d}
+#sound,#share{font-size:14px}
+#stats{margin-top:2vh}
+.hud,.ending,[data-screen=end] .cover,[data-screen=play] header,[data-screen=play] .cover,[data-screen=play] nav{display:none}
+[data-screen=end] .ending,[data-screen=play] .hud{display:block}
+[data-screen=play] main{left:50%;top:auto;bottom:4vh;transform:translateX(-50%);z-index:3}
+[data-screen=play] #action{margin:0;font-size:clamp(16px,2.6vh,24px)}
+[data-screen=play] footer{justify-content:flex-end}
+button:disabled{visibility:hidden}
+.hud{font:clamp(14px,2.3vh,23px) SimSun,serif;text-shadow:0 2px 5px black}
+#meter,#counter,#tip{position:fixed;padding:11px 16px;background:#080909bc}
+#meter{left:var(--edge);top:4vh;width:clamp(115px,18vw,280px)}
+#percent{float:right;color:var(--gold)}
+#counter{right:var(--edge);top:4vh;line-height:1.5}
+#tip{left:50%;transform:translateX(-50%);bottom:14vh;text-align:center;width:max(210px,25vw)}
+.track{height:3px;background:#514739;margin-top:8px}
+#timer,#bar{height:100%;background:#edd799}
+#book{display:none;position:fixed;inset:0;padding:4vh max(7vw,50vw - 310px);z-index:4;background:#090c0df7;overflow:auto;touch-action:pan-y}
+#book button{color:var(--gold);font-size:18px;position:sticky;top:0;background:#090c0d;width:100%}
+#book div{padding:16px 0;border-bottom:1px solid #93805c55}small{display:block;color:#aba38d;line-height:1.6;padding-top:8px}
+#loading{background:#070909;text-align:center;padding-top:45vh}
+@media(max-aspect-ratio:1/1){
+body:not([data-screen=play]) .lens{background:linear-gradient(180deg,#020608a1,transparent 35%,#03070733 48%,#040707ed 74%,#040607)}
+main{top:auto;bottom:9vh;left:0;width:100%;text-align:center;transform:none}
+h1{position:fixed;top:10vh;left:8vw;font-size:min(11vw,6vh);text-align:left;margin:0}
+.eyebrow{display:none}
+h2{font-size:32px;margin:1vh 0}
+p{font-size:14px}
+nav{margin:auto}
+#action{margin-top:1.8vh;font-size:17px}
+#stats{margin-top:1vh}
+#tip{bottom:15vh}
+#counter,#meter{font-size:13px;padding:9px}
+[data-screen=play] footer{bottom:1vh;z-index:3;left:auto}
+[data-screen=play] main{bottom:6vh}
+}
+@media(max-height:500px) and (orientation:landscape){
+header{display:none}h1{font-size:31px}main{left:5vw}#tip{bottom:21vh}footer{left:auto}
+}
+#message{white-space:nowrap}
+#tip{width:max(235px,25vw);font-size:clamp(14px,2.1vh,19px)}
+#counter,#meter,#tip{background:linear-gradient(100deg,#080909eb,#08090996);border-left:2px solid #ae855c6b}
+body{font-family:"Microsoft YaHei",system-ui,sans-serif}
+h1,h2{font-family:KaiTi,STKaiti,serif}
+#action,.hud,header,footer{font-family:"Microsoft YaHei",sans-serif}
+header,footer{font-size:12px}
+@media(max-aspect-ratio:1/1){
+ nav{font-size:14px;width:204px}
+ h1{text-shadow:0 3px 7px #050505,0 0 18px #080400}
+ #tip{bottom:max(16vh,90px)}
+ [data-screen=play] #action{font-size:17px}
+ [data-screen=play] footer{bottom:0}
+ footer{bottom:1vh;gap:16px}#sound,#share{font-size:12px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #tip{padding:5px;bottom:19vh}
+ [data-screen=play] main{bottom:2vh}
+ #action{margin-top:1vh}
+}
+@media(max-width:620px),(max-height:620px){
+ [data-screen=play] footer{bottom:auto;top:3.5vh;left:var(--edge);right:auto}
+ [data-screen=play] #counter{font-size:12px}
+}
+@media(max-height:520px) and (orientation:landscape){footer{bottom:1vh}}
+@media(max-width:360px){#counter,#meter{font-size:12px;padding:7px}p{font-size:13px}}
+
+#meter{top:auto;left:50%;transform:translateX(-50%);bottom:max(14vh,88px);width:clamp(230px,27vw,340px);padding:9px 15px;font-size:clamp(14px,1.95vh,18px);background:linear-gradient(100deg,#080909e6,#080909bb);text-align:left}
+#meter .track{height:6px;margin-top:8px;background:#54413a}
+#stress,#wash{position:fixed;inset:0;opacity:0;pointer-events:none}
+#stress{background:radial-gradient(ellipse at center,transparent 44%,#a4000066 75%,#720100d9);transition:opacity .18s}
+[data-stress="2"] #stress{background:var(--veins) center/100% 100%,radial-gradient(ellipse at center,transparent 28%,#98000073 65%,#570000f2)}
+[data-stress="2"] #percent{color:#ff785e}
+[data-stress="2"] #bar{background:#ff4837!important}
+[data-screen=end] header,[data-stage=fade] .hud,[data-stage=show] .hud{display:none}
+[data-outcome=fail] #wash{background:linear-gradient(90deg,#080403ef,#170908c9 32%,#23050424 62%),radial-gradient(ellipse at 63% 48%,#7923170a 14%,#45080469 77%,#130402bb)}
+
+[data-screen=end] .lens{background:none!important}
+[data-screen=end] main{animation:enter .36s ease-out both}
+[data-screen=end] p{color:#f6ede0;text-shadow:0 2px 6px #000}
+[data-outcome=fail] h2{color:#fff3dc}
+[data-outcome=fail] #code{color:#ff9973}
+#book h3{color:#e7c794;font-weight:normal;letter-spacing:.17em}
+@keyframes enter{from{opacity:0;translate:0 13px}to{opacity:1;translate:0 0}}
+@media(max-aspect-ratio:1/1){
+ #meter{bottom:max(16vh,102px)}
+ [data-screen=end] #wash{background:linear-gradient(#0905060d 23%,#13080869 48%,#090404f2 72%,#040303)}
+ [data-screen=end] main{bottom:7vh}
+ [data-screen=end] .eyebrow{display:block}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #meter{bottom:18vh;padding:6px 14px}
+ [data-screen=end] main{top:47%}
+}
+
+[data-outcome=win] #wash{background:linear-gradient(90deg,#021310f7,#06231edb 30%,#0a352728 67%),radial-gradient(ellipse at 64% 46%,#eed78b19,transparent 58%,#0215129c)}
+[data-outcome=win] #code,[data-outcome=win] #stats{color:#9bdfc0}
+[data-outcome=win] #code:before{background:#92dcb8}
+[data-outcome=win] h2{color:#fff2c6}
+[data-outcome=win] #action{background:linear-gradient(100deg,#256850,#134538);border-color:#8cc4a482}
+@media(max-aspect-ratio:1/1){
+ [data-outcome=win] #wash{background:linear-gradient(#091e1626 16%,#06281da1 45%,#031a14f7 72%,#020e0a)}
+}
+
+#share{display:inline-flex;align-items:center;gap:7px}
+#share svg{width:1.15em;height:1.15em}
+#shareBox,#studio{color:#f6eacf;background:#101614;border:1px solid #aa865a77;outline:0}
+dialog::backdrop{background:#020504dc}
+#studio{padding:0;border:0;width:100vw;max-width:none;height:100dvh;max-height:none}
+#studio iframe{display:block;width:100%;height:100%;border:none}
+#shareBox{width:min(94vw,680px);max-height:96dvh;padding:14px clamp(15px,3vw,26px) 20px;box-shadow:0 20px 70px #000b}
+.strip{display:flex;justify-content:space-between;gap:10px;align-items:center}
+#shareTitle{font:normal 21px KaiTi,serif;letter-spacing:.1em}
+#dismiss{font:24px/1 sans-serif;padding:6px 4px 9px 14px}
+#poster{max-height:calc(94dvh - 207px);max-width:100%;margin:7px auto 0;user-select:auto;touch-action:auto;-webkit-touch-callout:default}
+#poster:not([hidden]){display:block}
+#shareStatus{font:13px/1.6 "Microsoft YaHei",sans-serif;color:#cdbeaa;margin:13px 0;text-align:center}
+.actions>*{text-align:center;padding:11px;flex:1;background:#783321;border:1px solid #ae7756;color:#fff2da;font-size:15px;letter-spacing:.1em;text-decoration:none}
+#sendPoster{background:#295045;border-color:#669989}
+@media(max-width:620px){#shareBox{width:min(94vw,420px)}}
+</style></head>
+<body data-screen="home">
+<canvas></canvas><div class="lens"></div><div id="stress"></div><div id="wash"></div>
+<header><time>23 : 47</time></header>
+<main>
+<div class="cover">
+<h1>最后的<br><strong>公厕</strong></h1>
+<p id="target"></p>
+<p>遇到异常就跳过，干净就等门开。</p>
+</div>
+<div class="ending"><div class="eyebrow" id="code"></div><h2 id="title"></h2><p id="line1"></p><p id="line2"></p><p id="stats"></p></div>
+<button id="action">开始游戏</button>
+<nav><button id="mode">普通模式</button><button id="album"></button></nav>
+</main>
+<div class="hud">
+<div id="meter"><span id="message">压力</span> <b id="percent"></b><div class="track"><div id="bar"></div></div></div>
+<div id="counter"></div>
+
+</div>
+<footer>
+<button id="share" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8 10.5 15 6.5M8 13.5 15 17.5"/></svg>分享</button>
+<button id="sound">音效 开</button>
+</footer>
+<dialog id="shareBox" aria-labelledby="shareTitle">
+<div class="strip"><b id="shareTitle">分享这一刻</b><button id="dismiss" aria-label="关闭分享">×</button></div>
+<img id="poster" alt="游戏画面和当前页面二维码" hidden>
+<div id="shareStatus" role="status"></div>
+<div class="strip actions"><a id="savePoster" download="最后的公厕.png" hidden>保存图片</a><button id="sendPoster" hidden>分享图片</button></div>
+</dialog>
+<dialog id="studio" aria-label="异常放映室"></dialog>
+<section id="book"></section>
+<div id="loading">正在点亮车站灯光…</div>
+<script>window.addEventListener('error',e=>{const el=document.getElementById('loading');el.hidden=false;el.textContent='场景载入失败，请检查 WebGL 和本地文件。 '+(e.message||'')})</script>
+<script src="vendor/build/three.min.js"></script><script src="endings.js"></script>
+<script src="materials.js"></script><script src="atlas.js"></script><script src="fixtures.js"></script><script src="station.js"></script><script src="overflow.js"></script>
+<script src="sprites.js"></script><script src="rules.js"></script><script src="scene.js"></script><script src="ambience.js"></script><script src="ui.js"></script><script src="game.js"></script>
+<script src="vendor/qr/dist/qrcode.js"></script><script src="share.js"></script>
+</body></html>
