@@ -311,7 +311,12 @@ main[data-step=eat] #chef.eat{background-image:none;background-position:100% 100
 #chef.happy{background-position:100% 0}
 #chef.laugh{background-position:0 100%;animation:giggle .32s infinite alternate}
 @keyframes giggle{to{rotate:-3deg}}
-main[data-step=score] #hall{scale:1.25;translate:-8% -6%}
+/* The baked desk starts at 65%. A 1.25x zoom about 50% needs -3.75%
+   to keep that seam level with the foreground table throughout the transition. */
+#hall{z-index:-3}
+#chef{z-index:-2}
+#table{z-index:-1}
+main[data-step=score] #hall{scale:1.25;translate:-8% -3.75%}
 main[data-step=score] :is(header,#line,.hand,#help){visibility:hidden}
 main[data-step=score] #chef{scale:1.09;translate:-102% 6%}
 main[data-step=score] aside{transform:translate(-114%,90%) scale(2.1);z-index:4}
@@ -346,8 +351,22 @@ dialog:has(.details) button:last-child{background:#972e33}
 @media(max-aspect-ratio:1/1){
 main:is([data-step=mix],[data-step=choose]) #chef{scale:1.065;translate:-52% -17%}
 main[data-step=score] #chef{scale:.93;translate:-54% 2%}
-main[data-step=score] aside{transform:translate(-86%,99%) scale(1.55)}
-main[data-step=score] aside:after{font-size:2cqw}
+/* Anchor the score card to the tabletop, independent of font metrics. */
+main[data-step=score] aside{
+ top:82.5%;right:50%;translate:50% -50%;transform:none;transition:none;
+ width:min(48cqw,42cqh);height:min(40cqw,24cqh);padding:min(1.5cqw,1cqh);
+ font-size:min(4.1cqw,3.6cqh);display:grid;align-items:center;
+ animation:showTally .38s ease-out both;pointer-events:none;
+}
+main[data-step=score] aside:after{
+ top:auto;bottom:calc(100% + 1cqh);font-size:min(3.15cqw,2.8cqh);
+ white-space:nowrap;text-shadow:0 1px 3px #251406;
+}
+main[data-step=score] #turn{font-size:min(3.5cqw,3cqh)}
+main[data-step=score] #scores{margin-top:min(.8cqw,.6cqh)}
+main[data-step=score] #scores strong{font-size:min(9.2cqw,7cqh);line-height:1.08}
+@keyframes showTally{from{opacity:0;translate:50% -40%}to{opacity:1;translate:50% -50%}}
+@media(prefers-reduced-motion:reduce){main[data-step=score] aside{animation:none}}
 #deckbar{left:1%;width:98%;gap:2cqw;height:22%}
 #deckbar .tarot{height:min(30cqw,18cqh);font-size:min(2.7cqw,1.65cqh)}
 main[data-step=result] #deckbar{height:24%;bottom:21%}
@@ -358,10 +377,7 @@ main[data-step=choose] footer span:has(+button){max-width:56%}
 main[data-step=choose] .hand{bottom:-14%}
 main[data-step=choose] #line{top:36%}
 }
-@media(max-aspect-ratio:1/1) and (min-aspect-ratio:7/10){
-main[data-step=score] aside{transform:translate(-32%,125%) scale(1.35)}
-main[data-step=score] #chef{translate:-95% 0}
-}
+
 
 
 @media(min-aspect-ratio:1/1){
@@ -1530,10 +1546,13 @@ function welcome(){
  }]])
 }
 start()
+// Retain the decoded game atlases for direct Canvas sharing.
+const stageArt=new Map()
 Promise.all(['door','props','scene','food','cards','frames-table','frames-reaction'].map(key=>{
  const img=new Image(),src=getComputedStyle(scene).getPropertyValue('--'+key).trim().slice(4,-1).replaceAll('"','')
  if(!src)return Promise.reject(new Error('Missing image: '+key))
  img.src=src
+ if(key!=='door')stageArt.set(key,img)
  return img.decode()
 })).then(()=>{enter.textContent='点击开始游戏';enter.disabled=false}).catch(()=>{enter.textContent='重新加载';enter.disabled=false;enter.onclick=()=>location.reload()})
 enter.onclick=()=>{
@@ -3866,11 +3885,10 @@ THE SOFTWARE.
 const dialog=$('#poster'),picture=dialog.querySelector('img'),message=dialog.querySelector('p')
 const saveButton=$('#download'),send=$('#send'),filename='会员制咖喱.png'
 let ticket=0,file
-function freezeStage(w,h){
+function freezeStage(w,h,focus){
  const copy=scene.cloneNode(true)
  copy.style.cssText+=';width:'+w+'px;height:'+h+'px'
  // Preserve the running pose, including delayed reactions and camera transitions.
- if(lossActive)copy.style.filter=getComputedStyle(scene).filter
  const copies=copy.querySelectorAll('*')
  scene.querySelectorAll('*').forEach((el,i)=>{
   const target=copies[i],props=new Set()
@@ -3897,15 +3915,128 @@ function freezeStage(w,h){
   panel.style.setProperty('transform','none','important')
   panel.querySelector('#info').style.transform='none'
  }
- const body=document.createElement('body'),style=document.createElement('style')
- style.textContent=document.querySelector('style').textContent+
-  '\nbody{display:block;width:100%;height:100%;overflow:hidden}*,*::before,*::after{animation:none!important;transition:none!important}'
- body.append(style,copy)
- const source='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><foreignObject width="100%" height="100%">'+new XMLSerializer().serializeToString(body)+'</foreignObject></svg>'
- const img=new Image()
- img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source)
- return img
+ // Keep native browser text layout, without any nested image files.
+ const css=document.querySelector('style').textContent.replace(/url\(["']?data:[^,]+,[A-Za-z0-9+/=]+["']?\)/g,'none')+
+  '\nbody{display:block;width:100%;height:100%;overflow:hidden}body,main{background:transparent!important}main{filter:none!important}main::before{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}'
+ function layer(extra){
+  const body=document.createElement('body'),style=document.createElement('style')
+  style.textContent=css+extra
+  body.append(style,copy)
+  const source='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><foreignObject width="100%" height="100%">'+new XMLSerializer().serializeToString(body)+'</foreignObject></svg>'
+  const img=new Image()
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source)
+  return img
+ }
+ return focus?[layer('#focusCard,#tools{visibility:hidden}'),layer('main>:not(#focusCard):not(#tools){visibility:hidden!important}')]:[layer('')]
 }
+
+// Raster art is drawn directly from the game's decoded atlases. Nested WebP
+// backgrounds in an SVG foreignObject can disappear on mobile WebKit.
+function captureArt(w,h){
+ const origin=scene.getBoundingClientRect()
+ const parts=[],images=new Set()
+ function record(el,key,layer=0){
+  const rect=el.getBoundingClientRect(),style=getComputedStyle(el)
+  if(!rect.width||!rect.height||style.visibility!=='visible')return
+  let alpha=1,matrix=new DOMMatrix()
+  // The transformed bounds supply the center, including scroll and transform-origin.
+  // Accumulate only the linear parts of the transforms, from parent to child.
+  const ancestors=[]
+  for(let node=el;node!==scene;node=node.parentElement)ancestors.unshift(node)
+  for(const node of ancestors){
+   const s=getComputedStyle(node)
+   alpha*=Number(s.opacity)
+   if(s.rotate&&s.rotate!=='none')matrix=matrix.rotate(parseFloat(s.rotate))
+   if(s.scale&&s.scale!=='none'){
+    const [x,y=x]=s.scale.split(' ').map(Number)
+    matrix=matrix.scale(x,y)
+   }
+   if(s.transform!=='none')matrix=matrix.multiply(new DOMMatrix(s.transform))
+  }
+  if(!alpha)return
+  const image=stageArt.get(key),[sw,sh]=style.backgroundSize.split(/\s+/).map(parseFloat)
+  if(!image?.naturalWidth||!(sw>0&&sh>0))throw Error('Missing atlas '+key)
+  images.add(image)
+  const position=v=>v==='center'?0.5:v==='right'||v==='bottom'?1:parseFloat(v)/100||0
+  const [px,py]=style.backgroundPosition.split(/\s+/).map(position)
+  const iw=image.naturalWidth*100/sw,ih=image.naturalHeight*100/sh
+  const sx=(image.naturalWidth-iw)*px,sy=(image.naturalHeight-ih)*py
+  const x=rect.left+rect.width/2-origin.left,y=rect.top+rect.height/2-origin.top
+  const ew=parseFloat(style.width),eh=parseFloat(style.height)
+  const clip=style.clipPath,food=key==='food',card=key==='cards'
+  const locked=el.closest('.locked')!==null
+  const shadow=key.startsWith('frames')||!!el.closest('.dish')
+  const scroll=el.closest('#deckbar')?.getBoundingClientRect()
+  parts.push({layer,draw(c){
+   c.save()
+   if(scroll){
+    c.beginPath()
+    c.rect(scroll.left-origin.left,scroll.top-origin.top,scroll.width,scroll.height)
+    c.clip()
+   }
+   c.globalAlpha=alpha
+   c.transform(matrix.a,matrix.b,matrix.c,matrix.d,x,y)
+   c.translate(-ew/2,-eh/2)
+   if(shadow){
+    const unit=c.canvas.width/100
+    c.shadowColor='rgba(31,16,12,.42)'
+    c.shadowOffsetX=unit*.3;c.shadowOffsetY=unit*.47;c.shadowBlur=unit*.06
+   }
+   if(clip.startsWith('polygon(')){
+    c.beginPath()
+    for(const pair of clip.slice(8,-1).split(',')){
+     const [u,v]=pair.trim().split(/\s+/).map(parseFloat)
+     c.lineTo(ew*u/100,eh*v/100)
+    }
+    c.closePath();c.clip()
+   }else if(food&&clip.startsWith('ellipse(')){
+    const [rx,ry,cx,cy]=clip.match(/[\d.]+/g).map(Number)
+    c.beginPath();c.ellipse(ew*cx/100,eh*cy/100,ew*rx/100,eh*ry/100,0,0,2*Math.PI);c.clip()
+   }
+   if(locked)c.filter='grayscale(.85) brightness(.7)'
+   if(card&&c.roundRect){c.beginPath();c.roundRect(0,0,ew,eh,ew*.05);c.clip()}
+   c.drawImage(image,sx,sy,iw,ih,0,0,ew,eh)
+   c.restore()
+  }})
+ }
+ record($('#hall'),'scene')
+ record(chef,chef.classList.contains('reaction')?'frames-reaction':'frames-table')
+ record($('#table'),'scene')
+ const focus=scene.dataset.step==='focus'
+ for(const el of scene.querySelectorAll('.hand'))record(el,'frames-table',focus?2:0)
+ for(const el of tray.querySelectorAll('.curry,.lid'))record(el,el.classList.contains('curry')?'food':'props')
+ for(const el of scene.querySelectorAll('.arcana:not(.passive)'))record(el,'cards',el.closest('#focusCard')?2:0)
+ if(board.classList.contains('back')&&$('#info .curry'))record($('#info .curry'),'food',1)
+ for(const id of ['#snap','#spoon'])record($(id),'props',1)
+ const effect=getComputedStyle(scene).filter.match(/grayscale\(([\d.]+)(%?)\)/)
+ const gray=effect?Number(effect[1])/(effect[2]?100:1):0
+ const ui=freezeStage(w,h,focus)
+ return async (c,width,height)=>{
+  await Promise.all([...images,...ui].map(im=>im.decode()))
+  c.save()
+  c.scale(width/w,height/h)
+  const paint=n=>parts.filter(part=>part.layer===n).forEach(part=>part.draw(c))
+  paint(0)
+  c.drawImage(ui[0],0,0,w,h)
+  paint(1)
+  if(focus){
+   c.fillStyle='#100c0ac9';c.fillRect(0,0,w,h)
+   paint(2)
+   c.drawImage(ui[1],0,0,w,h)
+  }
+  c.restore()
+  if(gray){
+   // Canvas filter support varies across embedded browsers.
+   const pixels=c.getImageData(0,0,width,height),a=pixels.data
+   for(let i=0;i<a.length;i+=4){
+    const v=(a[i]*.2126+a[i+1]*.7152+a[i+2]*.0722)*gray
+    for(let j=i;j<i+3;j++)a[j]=a[j]*(1-gray)+v
+   }
+   c.putImageData(pixels,0,0)
+  }
+ }
+}
+
 function stamp(ctx,y,w,qr){
  const scale=w/1080
  ctx.save()
@@ -3932,19 +4063,18 @@ function stamp(ctx,y,w,qr){
  ctx.restore()
 }
 async function generate(){
- const w=scene.clientWidth,h=scene.clientHeight,img=freezeStage(w,h)
+ const w=scene.clientWidth,h=scene.clientHeight,paint=captureArt(w,h)
  const web=/^https?:$/.test(location.protocol)
  let qr=null
  if(web)try{
   const code=qrcode(0,'M')
   code.addData(location.href,'Byte');code.make();qr=code
  }catch{}
- await img.decode()
  const canvas=document.createElement('canvas')
  const width=canvas.width=w>h?1920:1080,height=Math.round(h*width/w)
  canvas.height=height+Math.ceil(width*.2)
  const ctx=canvas.getContext('2d')
- ctx.drawImage(img,0,0,width,height)
+ await paint(ctx,width,height)
  stamp(ctx,height,width,qr)
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
  if(!blob)throw Error('PNG encoding failed')
